@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description"
+        content="Interactive Hamiltonian Path & Cycle Puzzle Game - Learn graph traversal through play">
+    <title>Hamiltonian Path & Cycle Puzzle Game</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+    <!-- ── Animated Background Particles ── -->
+    <canvas id="particleCanvas"></canvas>
+
+    <!-- ── Main Menu Screen ── -->
+    <div id="menuScreen" class="screen active">
+        <div class="menu-container">
+            <div class="logo-section">
+                <div class="logo-icon">
+                    <svg viewBox="0 0 100 100" width="80" height="80">
+                        <circle cx="20" cy="20" r="8" fill="#a78bfa" opacity="0.9" />
+                        <circle cx="80" cy="20" r="8" fill="#60a5fa" opacity="0.9" />
+                        <circle cx="50" cy="80" r="8" fill="#34d399" opacity="0.9" />
+                        <circle cx="15" cy="60" r="8" fill="#f472b6" opacity="0.9" />
+                        <circle cx="85" cy="60" r="8" fill="#fbbf24" opacity="0.9" />
+                        <line x1="20" y1="20" x2="80" y2="20" stroke="#a78bfa" stroke-width="2" opacity="0.5" />
+                        <line x1="80" y1="20" x2="85" y2="60" stroke="#60a5fa" stroke-width="2" opacity="0.5" />
+                        <line x1="85" y1="60" x2="50" y2="80" stroke="#fbbf24" stroke-width="2" opacity="0.5" />
+                        <line x1="50" y1="80" x2="15" y2="60" stroke="#34d399" stroke-width="2" opacity="0.5" />
+                        <line x1="15" y1="60" x2="20" y2="20" stroke="#f472b6" stroke-width="2" opacity="0.5" />
+                        <line x1="20" y1="20" x2="50" y2="80" stroke="#a78bfa" stroke-width="1.5" opacity="0.3" />
+                        <line x1="80" y1="20" x2="15" y2="60" stroke="#60a5fa" stroke-width="1.5" opacity="0.3" />
+                    </svg>
+                </div>
+                <h1 class="game-title">
+                    <span class="title-gradient">Hamiltonian</span>
+                    <span class="title-sub">Path & Cycle Puzzle</span>
+                </h1>
+                <p class="game-tagline">Visit every node exactly once — discover the path, complete the cycle</p>
+            </div>
+
+            <div class="menu-buttons">
+                <button id="btnNewGame" class="btn btn-primary btn-glow" onclick="showScreen('difficultyScreen')">
+                    <span class="btn-icon">▶</span> New Game
+                </button>
+                <button id="btnLearn" class="btn btn-secondary" onclick="showScreen('learnScreen')">
+                    <span class="btn-icon">📖</span> Learn Concepts
+                </button>
+            </div>
+
+            <div class="menu-footer">
+                <p>Built with Graph Theory • DFS • Backtracking</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── Difficulty Selection Screen ── -->
+    <div id="difficultyScreen" class="screen">
+        <div class="difficulty-container">
+            <button class="btn-back" onclick="showScreen('menuScreen')">← Back</button>
+            <h2 class="section-title">Select Difficulty</h2>
+            <div class="difficulty-cards">
+                <div class="diff-card diff-easy" onclick="startGame('easy')">
+                    <div class="diff-badge">EASY</div>
+                    <div class="diff-nodes">5 Nodes</div>
+                    <div class="diff-desc">Perfect for beginners. Small graph with fewer edges.</div>
+                    <div class="diff-stars">★☆☆</div>
+                </div>
+                <div class="diff-card diff-medium" onclick="startGame('medium')">
+                    <div class="diff-badge">MEDIUM</div>
+                    <div class="diff-nodes">8 Nodes</div>
+                    <div class="diff-desc">More choices, more dead ends. Think carefully!</div>
+                    <div class="diff-stars">★★☆</div>
+                </div>
+                <div class="diff-card diff-hard" onclick="startGame('hard')">
+                    <div class="diff-badge">HARD</div>
+                    <div class="diff-nodes">12 Nodes</div>
+                    <div class="diff-desc">Complex graph. Only experts find the path!</div>
+                    <div class="diff-stars">★★★</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── Game Screen ── -->
+    <div id="gameScreen" class="screen">
+        <div class="game-layout">
+            <!-- Left Panel: Graph -->
+            <div class="graph-panel">
+                <div class="graph-header">
+                    <h3 id="gameTitle">Hamiltonian Puzzle</h3>
+                    <div class="game-stats">
+                        <div class="stat">
+                            <span class="stat-label">Moves</span>
+                            <span class="stat-value" id="moveCount">0</span>
+                        </div>
+                        <div class="stat">
+                            <span class="stat-label">Hints</span>
+                            <span class="stat-value" id="hintCount">0</span>
+                        </div>
+                        <div class="stat">
+                            <span class="stat-label">Time</span>
+                            <span class="stat-value" id="timeDisplay">0:00</span>
+                        </div>
+                    </div>
+                </div>
+                <canvas id="graphCanvas"></canvas>
+                <div class="graph-instructions" id="graphInstructions">
+                    Click a node to select your starting position
+                </div>
+            </div>
+
+            <!-- Right Panel: Info -->
+            <div class="info-panel">
+                <div class="path-section">
+                    <h4>Your Path</h4>
+                    <div id="pathDisplay" class="path-display">
+                        <span class="path-empty">Select a starting node...</span>
+                    </div>
+                    <div class="progress-section">
+                        <div class="progress-bar">
+                            <div class="progress-fill" id="progressFill" style="width:0%"></div>
+                        </div>
+                        <span class="progress-text" id="progressText">0 / 0 nodes</span>
+                    </div>
+                </div>
+
+                <div class="adjacency-section">
+                    <h4>Adjacency List</h4>
+                    <div id="adjListDisplay" class="adj-list"></div>
+                </div>
+
+                <div class="action-buttons">
+                    <button id="btnHint" class="btn btn-hint" onclick="getHint()" disabled>
+                        💡 Hint
+                    </button>
+                    <button id="btnSolution" class="btn btn-solution" onclick="showSolution()" disabled>
+                        🔍 Solution
+                    </button>
+                    <button id="btnReset" class="btn btn-reset" onclick="resetGame()">
+                        🔄 Reset
+                    </button>
+                    <button class="btn btn-quit" onclick="quitGame()">
+                        ✕ Quit
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── Learn Screen ── -->
+    <div id="learnScreen" class="screen">
+        <div class="learn-container">
+            <button class="btn-back" onclick="showScreen('menuScreen')">← Back</button>
+            <h2 class="section-title">Understanding Hamiltonian Paths & Cycles</h2>
+
+            <div class="learn-grid">
+                <div class="learn-card">
+                    <div class="learn-icon">🛤️</div>
+                    <h3>Hamiltonian Path</h3>
+                    <p>A path in a graph that visits <strong>every vertex exactly once</strong>. Unlike Eulerian paths
+                        (every edge), Hamiltonian paths focus on nodes.</p>
+                    <div class="learn-example">
+                        Example: A → B → C → D → E<br>
+                        <small>Each node visited exactly once</small>
+                    </div>
+                </div>
+
+                <div class="learn-card">
+                    <div class="learn-icon">🔄</div>
+                    <h3>Hamiltonian Cycle</h3>
+                    <p>A Hamiltonian Path where the <strong>last node connects back to the first</strong>, forming a
+                        closed loop through all vertices.</p>
+                    <div class="learn-example">
+                        Example: A → B → C → D → E → A<br>
+                        <small>Complete cycle back to start!</small>
+                    </div>
+                </div>
+
+                <div class="learn-card">
+                    <div class="learn-icon">🧠</div>
+                    <h3>Why Is It Hard?</h3>
+                    <p>Finding a Hamiltonian Path is <strong>NP-complete</strong> — one of the hardest problems in
+                        computer science. No efficient algorithm exists!</p>
+                    <div class="learn-example">
+                        Time complexity: O(N!)<br>
+                        <small>Grows factorially with nodes</small>
+                    </div>
+                </div>
+
+                <div class="learn-card">
+                    <div class="learn-icon">🔙</div>
+                    <h3>Backtracking Algorithm</h3>
+                    <p>We solve it by <strong>trying all paths</strong>, and when stuck, we undo the last choice and try
+                        a different neighbor.</p>
+                    <div class="learn-code">
+                        <pre>function findPath(node, visited):
+  if all nodes visited: SUCCESS
+  for each neighbor:
+    if not visited:
+      visit(neighbor)
+      if findPath(neighbor): SUCCESS
+      unvisit(neighbor)  ← BACKTRACK
+  return FAILURE</pre>
+                    </div>
+                </div>
+
+                <div class="learn-card">
+                    <div class="learn-icon">📊</div>
+                    <h3>Graph Representation</h3>
+                    <p>Graphs can be stored as an <strong>Adjacency Matrix</strong> (2D array) or <strong>Adjacency
+                            List</strong> (list of neighbors per node).</p>
+                    <div class="learn-example">
+                        Matrix: O(V²) space<br>
+                        List: O(V + E) space<br>
+                        <small>This game uses both!</small>
+                    </div>
+                </div>
+
+                <div class="learn-card">
+                    <div class="learn-icon">🔍</div>
+                    <h3>Depth First Search</h3>
+                    <p><strong>DFS</strong> explores as deep as possible before backtracking. It's the foundation of our
+                        Hamiltonian path solver.</p>
+                    <div class="learn-example">
+                        Uses a stack (or recursion)<br>
+                        <small>Time: O(V + E)</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── Result Modal ── -->
+    <div id="resultModal" class="modal-overlay">
+        <div class="modal" id="resultContent">
+            <div class="modal-icon" id="resultIcon">🏆</div>
+            <h2 id="resultTitle">Congratulations!</h2>
+            <p id="resultMessage"></p>
+            <div id="resultPath" class="result-path"></div>
+            <div id="scoreBoard" class="score-board"></div>
+            <div class="modal-actions">
+                <button class="btn btn-primary" onclick="closeModal(); showScreen('difficultyScreen')">Play
+                    Again</button>
+                <button class="btn btn-secondary" onclick="closeModal(); showScreen('menuScreen')">Main Menu</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="game.js"></script>
+</body>
+
+</html>
